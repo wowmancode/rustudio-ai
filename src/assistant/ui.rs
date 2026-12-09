@@ -680,6 +680,9 @@ impl Editor {
                         self.assistant.settings_open = true;
                     }
                 });
+                if SHOW_CLAUDE_BUTTON {
+                    self.claude_prompt_box_ui(ui);
+                }
                 return;
             }
         }
@@ -3036,6 +3039,42 @@ fn claude_pill_btn(ui: &mut egui::Ui) -> egui::Response {
         Color32::WHITE,
     );
     resp.on_hover_text("Ask Claude about the script you're editing")
+}
+
+impl Editor {
+    /// Chat box + "Send to Claude" for when the built-in assistant isn't set up,
+    /// so the Claude button's routine (or a plain Claude chat) still has input.
+    fn claude_prompt_box_ui(&mut self, ui: &mut egui::Ui) {
+        let routine_ready = !self.assistant.byok.routine_fire_url.trim().is_empty()
+            || !self.assistant.byok.routine_token.trim().is_empty();
+        ui.add_space(18.0);
+        Frame::new()
+            .inner_margin(Margin::symmetric(12, 0))
+            .show(ui, |ui| {
+                let w = ui.available_width().max(120.0);
+                ui.label(
+                    RichText::new(if routine_ready {
+                        "Or ask Claude with your plan (starts your routine):"
+                    } else {
+                        "Or ask Claude with your plan (opens the Claude app):"
+                    })
+                    .size(12.0)
+                    .color(text_muted()),
+                );
+                ui.add_space(6.0);
+                let resp = ui.add_sized(
+                    Vec2::new(w, 72.0),
+                    egui::TextEdit::multiline(&mut self.assistant.input)
+                        .hint_text("What should Claude do with this script?"),
+                );
+                assistant_text_edit_long_press_menu(ui, &resp, &mut self.assistant.input, false, false);
+                ui.add_space(8.0);
+                if pill_button(ui, "Send to Claude", CLAUDE_ORANGE, Color32::WHITE).clicked() {
+                    let ctx = ui.ctx().clone();
+                    self.open_in_claude(&ctx);
+                }
+            });
+    }
 }
 
 /// One-line status of the last routine start, under the AI tab header.

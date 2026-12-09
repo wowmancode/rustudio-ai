@@ -278,7 +278,9 @@ impl Editor {
             return;
         }
 
-        let prompt = build_prompt(script.as_ref());
+        let mut prompt = build_prompt(script.as_ref());
+        prompt.push_str(self.assistant.input.trim());
+        self.assistant.input.clear();
         crate::android_bridge::clipboard_set(&prompt);
         let url = claude_chat_url(&shorten_for_link(&prompt, MAX_LINK_PROMPT_CHARS));
         crate::android_bridge::open_url(&url);
