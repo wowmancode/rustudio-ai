@@ -1,8 +1,10 @@
 # Upgrade Tree
 
 A very small idle game. Players earn Points over time and spend them by
-stepping on upgrade pads on the ground. The only on-screen UI is the
-`Points` leaderstat; pad names and prices are painted on the pads.
+stepping on upgrade pads on the ground. The only on-screen UI is a Points
+counter at the top of the screen (also a `Points` leaderstat; the player list
+is hidden on phones, so the counter is what mobile players see). Pad names
+and prices are painted on the pads.
 
 ## How it plays
 
@@ -32,6 +34,8 @@ stepping on upgrade pads on the ground. The only on-screen UI is the
   income loop, builds the pads and handles buying. Uses the place's
   `Baseplate` (makes one and a SpawnLocation if missing).
 - `src/client/ButtonColors.client.luau` → StarterPlayerScripts: pad colours.
+- `src/client/PointsDisplay.client.luau` → StarterPlayerScripts: the
+  on-screen Points counter.
 
 ## Left to build / ideas
 

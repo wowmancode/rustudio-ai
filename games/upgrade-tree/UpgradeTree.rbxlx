@@ -192,7 +192,7 @@ while true do
 		end
 	end
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">ButtonColors</string><ProtectedString name="Source"><![CDATA[--!strict
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">ButtonColors</string><ProtectedString name="Source"><![CDATA[--!strict
 -- Colours the upgrade pads for this player:
 --   grey   = locked (buy what it branches from first)
 --   orange = unlocked, not enough points yet
@@ -234,4 +234,40 @@ points.Changed:Connect(refresh)
 player.AttributeChanged:Connect(refresh)
 folder.ChildAdded:Connect(refresh)
 refresh()
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">PointsDisplay</string><ProtectedString name="Source"><![CDATA[--!strict
+-- On-screen Points counter. The leaderstat alone isn't enough: on phones
+-- the player list is hidden, so Points would be invisible.
+
+local Players = game:GetService("Players")
+
+local player = Players.LocalPlayer
+local points = player:WaitForChild("leaderstats"):WaitForChild("Points") :: IntValue
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "PointsDisplay"
+gui.ResetOnSpawn = false
+gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets -- stays below the top bar / notch
+
+local label = Instance.new("TextLabel")
+label.AnchorPoint = Vector2.new(0.5, 0)
+label.Position = UDim2.new(0.5, 0, 0, 8)
+label.Size = UDim2.fromOffset(200, 44)
+label.BackgroundColor3 = Color3.new(0, 0, 0)
+label.BackgroundTransparency = 0.4
+label.TextColor3 = Color3.new(1, 1, 1)
+label.Font = Enum.Font.GothamBold
+label.TextSize = 26
+label.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = label
+
+local function update()
+	label.Text = "Points: " .. points.Value
+end
+points.Changed:Connect(update)
+update()
+
+gui.Parent = player:WaitForChild("PlayerGui")
 ]]></ProtectedString></Properties></Item></Item></Item></Item></roblox>
