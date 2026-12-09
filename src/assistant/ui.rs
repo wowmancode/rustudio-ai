@@ -1123,7 +1123,9 @@ impl Editor {
             FontId::proportional(13.5),
             text_bright(),
         );
-        let btn_w = (title_galley.size().x + 28.0).min((inner.width() - 90.0).max(90.0));
+        // Leave room on the right for the icons (and the Claude pill on Android).
+        let right_reserve = if SHOW_CLAUDE_BUTTON { 90.0 + CLAUDE_PILL_W + 4.0 } else { 90.0 };
+        let btn_w = (title_galley.size().x + 28.0).min((inner.width() - right_reserve).max(90.0));
         let (tr, tresp) = child.allocate_exact_size(Vec2::new(btn_w, 28.0), Sense::click());
         if tresp.hovered() {
             child.painter().rect_filled(tr, 6.0, pill_bg());
@@ -1202,6 +1204,7 @@ impl Editor {
 
         // Right: subtle status dot + New Chat icon + Overflow (⋯) icon
         let mut open_settings_delete = false;
+        let mut open_claude = false;
         let mut open_byok_settings = false;
         let mut toggle_auto: Option<bool> = None;
         child.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -1335,7 +1338,19 @@ impl Editor {
             if icon_btn(ui, "edit", 15.0, 26.0, text_muted(), "New chat").clicked() {
                 create_new = true;
             }
+
+            // Android only: open the Claude app with the current script.
+            if SHOW_CLAUDE_BUTTON {
+                ui.add_space(4.0);
+                if claude_pill_btn(ui).clicked() {
+                    open_claude = true;
+                }
+            }
         });
+
+        if open_claude {
+            self.open_in_claude();
+        }
 
         if create_new {
             self.assistant.settings_open = false;
@@ -2972,6 +2987,30 @@ fn starter_chip(ui: &mut egui::Ui, icon: &str, label: &str) -> egui::Response {
         theme::text(),
     );
     resp
+}
+
+/// The "Claude" button appears in the AI tab on Android only.
+const SHOW_CLAUDE_BUTTON: bool = cfg!(target_os = "android");
+const CLAUDE_PILL_W: f32 = 66.0;
+const CLAUDE_ORANGE: Color32 = Color32::from_rgb(217, 119, 87);
+
+/// Small rounded "Claude" pill for the AI tab header.
+fn claude_pill_btn(ui: &mut egui::Ui) -> egui::Response {
+    let (r, resp) = ui.allocate_exact_size(Vec2::new(CLAUDE_PILL_W, 24.0), Sense::click());
+    let fill = if resp.is_pointer_button_down_on() {
+        CLAUDE_ORANGE.gamma_multiply(0.8)
+    } else {
+        CLAUDE_ORANGE
+    };
+    ui.painter().rect_filled(r, 12.0, fill);
+    ui.painter().text(
+        r.center(),
+        egui::Align2::CENTER_CENTER,
+        "Claude",
+        FontId::proportional(12.5),
+        Color32::WHITE,
+    );
+    resp.on_hover_text("Open Claude with the script you're editing (also copied to your clipboard)")
 }
 
 fn icon_btn(
