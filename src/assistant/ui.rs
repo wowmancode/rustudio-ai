@@ -631,6 +631,12 @@ impl Editor {
         if !compact_ime {
             self.assistant_header_ui(ui);
         }
+        if SHOW_CLAUDE_BUTTON {
+            super::open_claude::open_pending_session();
+            if !compact_ime {
+                claude_routine_status_ui(ui);
+            }
+        }
 
         // ── Inline Models & API keys settings view ───────────────────────────
         if self.assistant.settings_open {
@@ -1349,7 +1355,8 @@ impl Editor {
         });
 
         if open_claude {
-            self.open_in_claude();
+            let ctx = ui.ctx().clone();
+            self.open_in_claude(&ctx);
         }
 
         if create_new {
@@ -1475,9 +1482,22 @@ impl Editor {
                                     let key_edited = assistant_text_edit_long_press_menu(
                                         ui, &key_resp, key_ref, true, true,
                                     );
+                                    let is_routine_token = prov == AssistantProvider::Anthropic
+                                        && key_ref.trim().starts_with(super::open_claude::ROUTINE_TOKEN_PREFIX);
+                                    if is_routine_token {
+                                        ui.add_space(4.0);
+                                        ui.label(
+                                            RichText::new(
+                                                "This is a routine token, not an API key, so Anthropic will reject it here. Put it under Claude routine below instead.",
+                                            )
+                                            .size(11.0)
+                                            .color(theme::error()),
+                                        );
+                                    }
                                     if key_resp.changed() || key_edited {
                                         changed = true;
-                                        if self.assistant.byok.provider == AssistantProvider::Roblox
+                                        if !is_routine_token
+                                            && self.assistant.byok.provider == AssistantProvider::Roblox
                                             && self.game.account.active_id().is_none()
                                         {
                                             switched_prov = Some(prov);
@@ -1551,6 +1571,11 @@ impl Editor {
                                     }
                                 });
                             ui.add_space(8.0);
+                        }
+
+                        if SHOW_CLAUDE_BUTTON && claude_routine_settings_card(ui, &mut self.assistant.byok) {
+                            // Saved directly; no model list depends on these fields.
+                            self.assistant.byok.save();
                         }
 
                         ui.add_space(4.0);
@@ -3010,7 +3035,106 @@ fn claude_pill_btn(ui: &mut egui::Ui) -> egui::Response {
         FontId::proportional(12.5),
         Color32::WHITE,
     );
-    resp.on_hover_text("Open Claude with the script you're editing (also copied to your clipboard)")
+    resp.on_hover_text("Ask Claude about the script you're editing")
+}
+
+/// One-line status of the last routine start, under the AI tab header.
+fn claude_routine_status_ui(ui: &mut egui::Ui) {
+    use super::open_claude::{routine_status, set_routine_status, RoutineStatus};
+    let Some(status) = routine_status() else { return };
+    let (text, color) = match &status {
+        RoutineStatus::Starting => ("Starting your Claude routine…".to_string(), text_muted()),
+        RoutineStatus::Started { .. } => (
+            "Routine started. It opens in the Claude app; tap Open if it didn't.".to_string(),
+            OK_GREEN,
+        ),
+        RoutineStatus::Failed(e) => (e.clone(), theme::error()),
+    };
+    ui.add_space(4.0);
+    ui.horizontal_wrapped(|ui| {
+        ui.add_space(12.0);
+        if status == RoutineStatus::Starting {
+            ui.spinner();
+        }
+        ui.label(RichText::new(text).size(11.5).color(color));
+        if let RoutineStatus::Started { session_url } = &status {
+            if ui.link(RichText::new("Open").size(11.5)).clicked() {
+                crate::android_bridge::open_url(session_url);
+            }
+        }
+        if status != RoutineStatus::Starting && ui.small_button("✕").clicked() {
+            set_routine_status(None);
+        }
+    });
+    if status == RoutineStatus::Starting {
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+    }
+    ui.add_space(2.0);
+}
+
+/// Settings card for the routine Fire URL and token. Returns true when edited.
+fn claude_routine_settings_card(ui: &mut egui::Ui, byok: &mut super::ByokConfig) -> bool {
+    use super::open_claude::{validate_fire_url, validate_routine_token};
+    let mut changed = false;
+    Frame::new()
+        .fill(composer_bg())
+        .corner_radius(CornerRadius::same(8))
+        .stroke(Stroke::new(1.0, border_subtle()))
+        .inner_margin(Margin::same(10))
+        .show(ui, |ui| {
+            let inner_w = ui.available_width().max(120.0);
+            ui.set_width(inner_w);
+            ui.label(RichText::new("Claude routine").size(12.5).strong().color(text_bright()));
+            ui.add_space(3.0);
+            ui.label(
+                RichText::new(
+                    "Uses your Claude plan. The Claude button starts this routine with your script and what you typed in the chat box. Get both from your routine's API trigger at claude.ai/code/routines.",
+                )
+                .size(10.5)
+                .color(text_muted()),
+            );
+
+            ui.add_space(6.0);
+            ui.label(RichText::new("Fire URL").size(10.5).color(text_muted()));
+            ui.add_space(3.0);
+            let url_resp = ui.add_sized(
+                Vec2::new(inner_w, 24.0),
+                egui::TextEdit::singleline(&mut byok.routine_fire_url)
+                    .hint_text("https://api.anthropic.com/v1/claude_code/routines/trig_…/fire"),
+            );
+            let url_edited = assistant_text_edit_long_press_menu(
+                ui, &url_resp, &mut byok.routine_fire_url, true, false,
+            );
+            changed |= url_resp.changed() || url_edited;
+
+            ui.add_space(6.0);
+            ui.label(RichText::new("Routine token").size(10.5).color(text_muted()));
+            ui.add_space(3.0);
+            let tok_resp = ui.add_sized(
+                Vec2::new(inner_w, 26.0),
+                egui::TextEdit::singleline(&mut byok.routine_token)
+                    .password(true)
+                    .hint_text("sk-ant-oat01-…"),
+            );
+            let tok_edited = assistant_text_edit_long_press_menu(
+                ui, &tok_resp, &mut byok.routine_token, true, true,
+            );
+            changed |= tok_resp.changed() || tok_edited;
+
+            let url = byok.routine_fire_url.trim();
+            let tok = byok.routine_token.trim();
+            ui.add_space(5.0);
+            let (msg, col) = if url.is_empty() && tok.is_empty() {
+                ("Not set up: the Claude button opens a regular chat".to_string(), text_faint())
+            } else if let Err(e) = validate_fire_url(url).and(validate_routine_token(tok)) {
+                (e.to_string(), theme::error())
+            } else {
+                ("Ready: the Claude button starts this routine".to_string(), OK_GREEN)
+            };
+            ui.label(RichText::new(msg).size(11.0).color(col));
+        });
+    ui.add_space(8.0);
+    changed
 }
 
 fn icon_btn(

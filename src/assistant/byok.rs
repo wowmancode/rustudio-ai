@@ -132,6 +132,11 @@ pub struct ByokConfig {
     pub openai_base_url: String,
     pub gemini_api_key: String,
     pub gemini_model: String,
+    /// Claude Code routine API trigger (Android "Claude" button): the routine's
+    /// Fire URL and its per-routine token (`sk-ant-oat01-…`). Runs use the
+    /// person's Claude plan, not API credits.
+    pub routine_fire_url: String,
+    pub routine_token: String,
 }
 
 impl Default for ByokConfig {
@@ -145,6 +150,8 @@ impl Default for ByokConfig {
             openai_base_url: "https://api.openai.com/v1".into(),
             gemini_api_key: String::new(),
             gemini_model: String::new(),
+            routine_fire_url: String::new(),
+            routine_token: String::new(),
         }
     }
 }
