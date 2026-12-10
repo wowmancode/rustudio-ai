@@ -1,0 +1,53 @@
+{
+  "name": "luck-balls",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "LuckConfig": { "$path": "src/shared/LuckConfig.luau" },
+      "LuckRemotes": {
+        "$className": "Folder",
+        "BallSpawned": { "$className": "RemoteEvent" },
+        "BallCollected": { "$className": "RemoteEvent" },
+        "GetCounts": { "$className": "RemoteFunction" }
+      }
+    },
+    "ServerScriptService": {
+      "BallBuilder": { "$path": "src/server/BallBuilder.luau" },
+      "BallSpawner": { "$path": "src/server/BallSpawner.server.luau" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "LuckClient": { "$path": "src/client/LuckClient.client.luau" }
+      }
+    },
+    "Lighting": {
+      "$properties": { "ClockTime": 17.6, "Brightness": 2 }
+    },
+    "Workspace": {
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Locked": true,
+          "Size": [160, 4, 160],
+          "Position": [0, -2, 0],
+          "Color": [0.32, 0.55, 0.3],
+          "Material": "Grass",
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+        }
+      },
+      "SpawnLocation": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Size": [10, 1, 10],
+          "Position": [0, 0.5, 0],
+          "Color": [0.9, 0.9, 0.9],
+          "Material": "SmoothPlastic",
+          "Duration": 0
+        }
+      }
+    }
+  }
+}
